@@ -9,6 +9,8 @@ builder.Services.AddProblemDetails(configure =>
         context.ProblemDetails.Extensions.TryAdd("requestId", context.HttpContext.TraceIdentifier);
     };
 });
+//has to be declared before the global exception handler
+builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -34,6 +36,12 @@ app.MapGet("/health", () =>
 app.MapGet("/unhealthy", () =>
 {
     throw new Exception("test exception");
+})
+.WithOpenApi();
+
+app.MapGet("/application/unhealthy", () =>
+{
+    throw new ApplicationException("test application exception");
 })
 .WithOpenApi();
 

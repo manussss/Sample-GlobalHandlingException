@@ -11,7 +11,7 @@ internal sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
-        var errorMessage = "An error occured";
+        var errorMessage = "An error occurred";
 
         logger.LogError(exception, errorMessage);
 
