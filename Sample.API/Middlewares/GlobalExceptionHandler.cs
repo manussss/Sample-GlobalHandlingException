@@ -1,33 +1,34 @@
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace Sample.API.Middlewares;
 
 internal sealed class GlobalExceptionHandler(
-    RequestDelegate next,
-    ILogger<GlobalExceptionHandler> logger)
+    IProblemDetailsService problemDetailsService,
+    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    public async Task InvokeAsync(HttpContext context)
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
     {
-        try
-        {
-            await next(context);
-        }
-        catch (Exception ex)
-        {
-            var errorMessage = "An error occured";
+        var errorMessage = "An error occured";
 
-            logger.LogError(ex, errorMessage);
+        logger.LogError(exception, errorMessage);
 
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
-            await context.Response.WriteAsJsonAsync(
-                new ProblemDetails
+        return await problemDetailsService.TryWriteAsync(
+            new ProblemDetailsContext
+            {
+                HttpContext = httpContext,
+                Exception = exception,
+                ProblemDetails = new()
                 {
-                    Type = ex.GetType().Name,
+                    Type = exception.GetType().Name,
                     Title = errorMessage,
-                    Detail = ex.Message
+                    Detail = exception.Message
                 }
-            );
-        }
+            }
+        );
     }
 }
